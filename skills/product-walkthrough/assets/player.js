@@ -64,7 +64,11 @@ function buildMap(svg) {
       return `<g class="st${s.hot ? ' ed' : ''}">${s.hot ? `<circle class="halo" cx="${cx}" cy="${cy}" r="62"/>` : ''}<circle cx="${cx}" cy="${cy}" r="62"/>${icon(s.iconPath, cx, cy, 2.5)}<text x="${cx}" y="${cy + 118}">${esc(s.name)}</text>`
         + (s.hot && map.hotLabel ? `<rect class="tag" x="${cx - tagW / 2}" y="${cy + 137}" width="${tagW}" height="48" rx="24"/><text class="tt" x="${cx}" y="${cy + 171}">${esc(map.hotLabel)}</text>` : '') + '</g>';
     }).join('');
+  fitTags(svg);
 }
+// a tag is as wide as its words, in whatever font the product uses
+const fitTags = svg => svg.querySelectorAll('.tag').forEach(r => { const words = r.nextElementSibling, n = words.getComputedTextLength(); if (n) { r.setAttribute('width', n + 56); r.setAttribute('x', words.getAttribute('x') - n / 2 - 28) } });
+document.fonts?.ready.then(() => all('.fm').forEach(fitTags));
 function mapAt(svg, range, e) {
   if (!svg.firstChild) buildMap(svg);
   const { a, x } = mapPlan(), go = svg.querySelector('.go'), total = go.getTotalLength(), [from, to] = range;

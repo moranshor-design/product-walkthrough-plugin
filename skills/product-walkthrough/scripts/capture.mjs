@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 // Takes the pictures and measures the controls in one go: node capture.mjs <folder> [--playwright <project>] [--only a,b]
 // Reads capture.json, writes img/<name>.jpg and boxes.json (percentages). See references/capture.md.
-import fs from 'fs'; import path from 'path'; import { browser, readJson, die } from './lib.mjs';
+import fs from 'fs'; import path from 'path'; import { browser, readJson, die } from './lib.mjs'; import { watchFonts, sample, save, themeFrom } from './brand.mjs';
 const dir = path.resolve(process.argv[2] || '.'), c = readJson(path.join(dir, 'capture.json')), o = process.argv.indexOf('--only'), only = o > 0 && process.argv[o + 1].split(',');
 if (!c.url || !c.shots?.length) die('capture.json needs "url" and "shots"');
 fs.mkdirSync(path.join(dir, 'img'), { recursive: true });
 const [width, height] = c.viewport || [1440, 900]; if (Math.abs(width / height - 1.6) > .02) die('The viewport must be 16:10, for example [1440, 900], to fill the player');
-const b = await browser({ headless: !c.signIn }), boxes = readJson(path.join(dir, 'boxes.json'), {}); let page; const failed = [];
+const b = await browser({ headless: !c.signIn }), boxes = readJson(path.join(dir, 'boxes.json'), {}); let page; const failed = [], seen = { files: new Map(), css: new Map() }, tally = {};
 fs.rmSync(path.join(dir, 'capture-problem.png'), { force: true });
 const open = async (url = c.url) => {
-  const x = await b.newContext({ viewport: { width, height }, deviceScaleFactor: c.scale || 1.5, reducedMotion: 'reduce' }); page = await x.newPage(); page.setDefaultTimeout(10000);
+  const x = await b.newContext({ viewport: { width, height }, deviceScaleFactor: c.scale || 1.5, reducedMotion: 'reduce' }); page = await x.newPage(); page.setDefaultTimeout(10000); watchFonts(page, seen);
   await page.goto(new URL(url, c.url).href, { waitUntil: 'load' });
   if (c.signIn) { console.log('Sign in in the window that opened. Waiting for: ' + c.signIn); await page.locator(c.signIn).first().waitFor({ timeout: 300000 }) }
 };
@@ -35,6 +35,7 @@ for (const s of c.shots) {
     if (s.fresh || s.url) { await page.context().close(); await open(s.url) }
     for (const x of s.do || []) await step(x);
     await page.evaluate(() => document.fonts?.ready); await page.waitForTimeout(s.settle ?? 350);
+    await sample(page, tally).catch(() => {});
     const hide = [...(c.hide || []), ...(s.hide || [])], style = await page.addStyleTag({ content: `*{caret-color:transparent!important}${hide.length ? hide.join(',') + '{visibility:hidden!important}' : ''}` });
     const got = {};
     for (const [n, q] of Object.entries(s.boxes || {})) {
@@ -48,6 +49,7 @@ for (const s of c.shots) {
   } catch (e) { failed.push(s.name); console.log('✗', s.name, '-', e.message.split('\n')[0]); await page.screenshot({ path: path.join(dir, 'capture-problem.png') }); console.log('  See capture-problem.png for what the page showed. Later shots depend on this one, so stopping.'); break }
 }
 fs.writeFileSync(path.join(dir, 'boxes.json'), '{\n' + Object.entries(boxes).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n') + '\n}\n')
+if (!failed.length) { const k = save(dir, tally, seen), t = themeFrom(k); console.log(`Look taken from the app: ${k.font.split(',')[0]}${k.headingFont !== k.font ? ' with ' + k.headingFont.split(',')[0] + ' headings' : ''} (${k.faces.length ? k.faces.length + ' font files' : 'no font files, so it needs the font installed'}), colours ${t.accent ? [t.accent, t.dark, t.line].join(' ') : 'not found, so the default is used'}`) }
 // one sheet with every picture and its boxes drawn on, to look over in one go
 const sheet = await b.newPage({ viewport: { width: 1860, height: 600 } }), shown = c.shots.filter(s => fs.existsSync(path.join(dir, 'img', s.name + '.jpg')) && boxes[s.name]);
 await sheet.setContent(`<style>body{margin:0;background:#666;display:grid;gap:12px;padding:12px;grid-template-columns:repeat(3,1fr);font:600 15px system-ui;color:#fff}div{position:relative}img{width:100%;display:block}i{position:absolute;outline:3px solid #d6267f;font:600 12px system-ui}i b{position:absolute;left:0;bottom:100%;background:#d6267f;padding:1px 5px;white-space:nowrap}</style>${shown.map(s => `<section>${s.name}<div><img src="data:image/jpeg;base64,${fs.readFileSync(path.join(dir, 'img', s.name + '.jpg')).toString('base64')}">${Object.entries(boxes[s.name]).map(([n, r]) => `<i style="left:${r[0]}%;top:${r[1]}%;width:${r[2]}%;height:${r[3]}%"><b>${n}</b></i>`).join('')}</div></section>`).join('')}`);

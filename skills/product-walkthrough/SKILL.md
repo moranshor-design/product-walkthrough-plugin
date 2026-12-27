@@ -7,7 +7,7 @@ description: Builds an interactive product walkthrough, a video-like tour of an 
 
 You make one page that teaches people to use a product. It plays like a video: pictures of the real app, a camera that zooms to what matters, a voice, and captions. When something needs selecting, it stops and the viewer does it. A written guide sits behind a button on the same page.
 
-The player is already designed, built and tested in `assets/`. Your work is what makes a walkthrough good: knowing the product, choosing what to teach, and writing it well. Put your effort there, and leave the player's files alone unless the person asks for a look the theme can't give.
+The player is already designed, built and tested in `assets/`. Your work is what makes a walkthrough good: knowing the product, choosing what to teach, and writing it well. Put your effort there, and leave the player's files alone unless the person asks for a look the theme can't give. The page takes on the product's own fonts and colours by itself.
 
 Scripts live in this skill's `scripts/` folder. `$S` below stands for its full path. Work in a new folder in the person's project, for example `<product>-walkthrough/`.
 
@@ -15,6 +15,7 @@ Scripts live in this skill's `scripts/` folder. `$S` below stands for its full p
 walkthrough.json   what is shown and said     you write it   references/format.md
 capture.json       how to reach each screen   you write it   references/capture.md
 img/ boxes.json    pictures and where the controls are       made by capture.mjs
+brand.json fonts/  the product's own look                    made by capture.mjs
 audio/             the voice                                 made by voice.mjs
 dist/              the finished page                         made by build.mjs
 ```
@@ -63,7 +64,9 @@ Write `capture.json` (see `references/capture.md`) and run:
 node "$S/capture.mjs" <folder>
 ```
 
-It drives the app like a person, saves each screen, and measures the controls you name, so highlights land exactly and stay right when you capture again. That is why boxes have names instead of numbers estimated by eye. Then open `capture-sheet.jpg`, which shows every picture with its boxes drawn on: a loading spinner, an open tooltip, a half-empty page or a real name is much easier to fix now. If the app looks small or empty, use a smaller `viewport`, such as [1120, 700].
+It drives the app like a person, saves each screen, and measures the controls you name, so highlights land exactly and stay right when you capture again. That is why boxes have names instead of numbers estimated by eye. Then open `capture-sheet.jpg`, which shows every picture with its boxes drawn on: a loading spinner, an open tooltip, a half-empty page or a real name is much easier to fix now. It also prints the fonts and colours it found. Compare them with the app: if it picked a warning colour over the brand colour, or missed the heading font, correct that part with `theme` (see `references/format.md`).
+
+If the app looks small or empty, use a smaller `viewport`, such as [1120, 700].
 
 This script and `check.mjs` need Playwright. If they can't find it, point them to a project that has it: `--playwright <folder>`.
 
@@ -86,7 +89,7 @@ node "$S/check.mjs" <folder> --play
 
 `check.mjs` goes through every scene at three window sizes, plays every line, answers every question and tries every way back to the main screen. With `--play` it also watches each path from start to end at 1.5x, which takes a few minutes for long paths, so run it in the background.
 
-It can't judge whether the walkthrough is right or pretty. Open the sheets in `check/` and the guide pictures, and look: is each highlight on the thing the caption talks about? Is a dialog's title cut off? Does the text cover the picture? Does the last line match what the product really does? Fix, rebuild, look again.
+It can't judge whether the walkthrough is right or pretty. Open the sheets in `check/` and the guide pictures, and look: does it look like it belongs to the product? Is each highlight on the thing the caption talks about? Is a dialog's title cut off? Does the text cover the picture? Does the last line match what the product really does? Fix, rebuild, look again.
 
 ## 7. Hand it over
 

@@ -7,7 +7,6 @@
   "intro": "Watch the app, then take over when the video stops. Best with sound on.",
   "note": "The people and books shown are sample data.",
   "cover": "list",
-  "theme": { "accent": "#1f7a4d", "glow": "#6fe0a8", "dark": "#0d1f17", "line": "#ffd27a" },
   "map": { },
   "shared": [ ],
   "paths": [ ],
@@ -17,7 +16,13 @@
 
 `cover` is the picture on the start screen. Keep `heading` to about six words.
 
-**theme** takes the product's colours. `accent`: buttons and highlights, dark enough for white text. `glow`: a light version of it, for text on the dark page. `dark`: a near-black version of the brand colour, the page background. `line`: a second light colour for progress. Leave `theme` out for navy and pink. The build stops if a pair is too hard to read.
+**The look comes from the product.** `capture.mjs` reads the app's fonts and colours and saves them in `brand.json` and `fonts/`, and the build uses them and adjusts each pair until it is readable. Leave `theme` out unless something needs correcting, then give only that part:
+
+```json
+"theme": { "accent": "#1f7a4d", "line": "#ffd27a", "font": "Karla, sans-serif", "headingFont": "Fraunces, serif" }
+```
+
+`accent`: buttons and highlights, dark enough for white text. `glow`: a light version of it, for text on the dark page. `dark`: a near-black version of the brand colour, the page background. `line`: a second light colour for progress. A font you name must be one the app loads, or one that viewers have installed.
 
 ## Paths
 

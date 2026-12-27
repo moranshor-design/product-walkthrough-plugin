@@ -2,7 +2,7 @@
 // Builds the walkthrough: node build.mjs <folder>
 //   dist/index.html          one self-contained page, for upload, email or a double-click
 //   dist/site/               the same page with separate img/ and audio/ files, for hosts that take a folder
-import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import { load, lines, readJson, die } from './lib.mjs';
+import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import { load, lines, readJson, die } from './lib.mjs'; import { ratio, hsl, themeFrom } from './brand.mjs';
 const dir = path.resolve(process.argv[2] || '.'), assets = path.join(path.dirname(fileURLToPath(import.meta.url)), '../assets'), { w, warn, stages, boxes } = load(dir);
 const ICONS = {
   home: '<path d="M4 11l8-7 8 7M6.500 9.500V20h11V9.500"/>', play: '<path d="M8 5l11 7-11 7z"/>', book: '<path d="M12 6.500C10 5 7 4.500 4 5v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500zM12 6.500v13"/>',
@@ -20,15 +20,23 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/`(.+?)`([.,;:]?)/g, '<span class="nw"><kbd>$1</kbd>$2</span>').replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
 
 // ---- theme
-const T = { accent: '#d6267f', glow: '#ff5fae', dark: '#0c1830', line: '#8fc0ff', ...w.theme }, lum = h => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2] }, ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05) };
+// the product's own look, unless walkthrough.json says otherwise
+const brand = readJson(path.join(dir, 'brand.json'), null), { font: ownFont, headingFont: ownHead, ...ownColours } = w.theme || {};
+// a hand-picked accent brings its own lighter partner with it
+const seed = ownColours.accent ? { text: [], art: [], ...brand, action: [ownColours.accent, ...(brand?.action || [])] } : brand;
+const T = { accent: '#d6267f', glow: '#ff5fae', dark: '#0c1830', line: '#8fc0ff', ...(seed && themeFrom(seed)), ...ownColours };
 for (const [k, v] of Object.entries(T)) if (!/^#[0-9a-f]{6}$/i.test(v)) die(`theme.${k} must be a colour like #1a2b3c`);
 if (ratio(T.accent, '#ffffff') < 4.5) die(`theme.accent ${T.accent} is too light for white text (${ratio(T.accent, '#ffffff').toFixed(1)}:1). Darken it to reach 4.5:1`);
 if (ratio(T.dark, '#ffffff') < 13) die(`theme.dark ${T.dark} is too light. It is the page background, so pick a near-black version of the brand colour`);
 if (ratio(T.glow, T.dark) < 4.5) die(`theme.glow ${T.glow} is hard to read on ${T.dark}. Pick a lighter version of the accent`);
 
 // every panel, rule and quiet text shares the hue of theme.dark: [saturation, lightness], with saturation scaled to how colourful it is
-const [hue, sat] = (() => { const [r, g, b] = [1, 3, 5].map(i => parseInt(T.dark.slice(i, i + 2), 16) / 255), hi = Math.max(r, g, b), lo = Math.min(r, g, b), d = hi - lo; if (!d) return [220, 0]; return [60 * (hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4), d / (1 - Math.abs(hi + lo - 1))] })();
+const [hue, sat] = hsl(T.dark);
 const tints = Object.entries({ up: [54, 19], up2: [51, 25], up3: [48, 32], rail: [40, 34], edge: [36, 45], dk: [57, 18], mute: [39, 75], unlit: [35, 67], 'soft-ink': [57, 88], press: [90, 94], here: [70, 93], 'sub-ink': [27, 38], tint: [70, 97], rule: [48, 91] }).map(([k, [s, l]]) => `--${k}:hsl(${hue.toFixed(0)} ${Math.min(90, s * Math.min(1.2, sat / .6)).toFixed(0)}% ${l}%)`).join(';');
+
+const font = f => /^[\w\s"',.-]+$/.test(f) ? f : die(`theme font "${f}" has characters a font name can't have`), outfit = 'Outfit, system-ui, sans-serif', bodyFont = font(ownFont || brand?.font || outfit), headFont = font(ownHead || ownFont || brand?.headingFont || bodyFont);
+const faces = (brand?.faces || []).filter(f => (bodyFont + headFont).includes(f.family) && fs.existsSync(path.join(dir, f.file))), needsOutfit = /Outfit/.test(bodyFont + headFont) && !faces.some(f => f.family === 'Outfit');
+const faceCss = src => faces.map(f => `@font-face{font-family:"${f.family}";font-weight:${f.weight};font-style:${f.style};font-display:swap;src:url(${src(f.file)})${f.range ? `;unicode-range:${f.range}` : ''}}`).join('\n');
 
 // ---- the written guide
 const use = new Set(), pic = (n, alt, extra = '') => { const f = path.join(dir, 'img', n + '.jpg'); if (!fs.existsSync(f)) die(`Guide picture img/${n}.jpg does not exist`); if (!alt) die(`Guide picture "${n}" needs "alt" text`); use.add(n); const [W, H] = size(f); return `<img data-src="img/${n}.jpg" width="${W}" height="${H}" alt="${esc(alt)}"${extra}>` };
@@ -73,15 +81,17 @@ const data = { shared: w.shared.map(scene), paths: w.paths.map(p => { if (p.end.
 const files = [...[...use].map(n => [`img/${n}.jpg`, 'image/jpeg']), ...Object.keys(len).map(k => [`audio/${k}.mp3`, 'audio/mpeg'])];
 const slots = {
   LANG: 'en', TITLE: esc(w.title), DESCRIPTION: esc(w.intro || w.title), HEADING: esc(w.heading || w.title), INTRO: esc(w.intro || 'Watch, then take over when the video stops. Best with sound on.'), NOTE: esc(w.note || ''), COVER: `img/${cover}.jpg`,
-  THEME: `:root{--accent:${T.accent};--glow:${T.glow};--dark:${T.dark};--line-color:${T.line};${tints}}`, GUIDE: guide,
+  THEME: `:root{--accent:${T.accent};--glow:${T.glow};--dark:${T.dark};--line-color:${T.line};${tints};--font:${bodyFont.replace(/"/g, "'")};--head:${headFont.replace(/"/g, "'")}}`, GUIDE: guide,
+  FONT_LINK: needsOutfit ? '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">' : '',
   ROLES: w.paths.map(p => `<button class="role" type="button" data-role="${p.id}"><i>${svg(p.icon || 'play')}</i><span><b>${esc(p.label)}</b><small>${esc(p.line)}</small></span></button>`).join(''),
   GUIDE_LINK: guide && `<button class="textlink" type="button" data-guide>${svg('book', 20)}Read the guide</button>`, GUIDE_END: guide && '<button class="big alt" type="button" data-guide>Read the guide</button>',
 };
 const tpl = fs.readFileSync(path.join(assets, 'player.html'), 'utf8'), js = fs.readFileSync(path.join(assets, 'player.js'), 'utf8'), safe = x => JSON.stringify(x).replace(/</g, '\\u003c');
-const page = list => tpl.replace(/\{\{ICON:(\w+)\}\}/g, (_, n) => svg(n, n === 'home' ? 20 : 22)).replace(/\{\{(\w+)\}\}/g, (_, n) => n === 'SCRIPT' ? `const DATA=${safe(data)};\nconst FILES=${safe(list)};\n${js}` : slots[n] ?? die('Unknown slot ' + n));
+const page = (list, fontSrc) => tpl.replace(/\{\{ICON:(\w+)\}\}/g, (_, n) => svg(n, n === 'home' ? 20 : 22)).replace(/\{\{(\w+)\}\}/g, (_, n) => n === 'FONTS' ? faceCss(fontSrc) : n === 'SCRIPT' ? `const DATA=${safe(data)};\nconst FILES=${safe(list)};\n${js}` : slots[n] ?? die('Unknown slot ' + n));
 const dist = path.join(dir, 'dist'), site = path.join(dist, 'site'); fs.rmSync(site, { recursive: true, force: true }); fs.mkdirSync(path.join(site, 'img'), { recursive: true }); fs.mkdirSync(path.join(site, 'audio'));
 for (const [f] of files) fs.copyFileSync(path.join(dir, f), path.join(site, f));
-fs.writeFileSync(path.join(site, 'index.html'), page(Object.fromEntries(files.map(([f]) => [f, f]))));
-fs.writeFileSync(path.join(dist, 'index.html'), page(Object.fromEntries(files.map(([f, m]) => [f, `data:${m};base64,` + fs.readFileSync(path.join(dir, f)).toString('base64')]))));
+fs.writeFileSync(path.join(site, 'index.html'), page(Object.fromEntries(files.map(([f]) => [f, f])), f => f));
+if (faces.length) fs.mkdirSync(path.join(site, 'fonts')); for (const f of faces) fs.copyFileSync(path.join(dir, f.file), path.join(site, f.file));
+fs.writeFileSync(path.join(dist, 'index.html'), page(Object.fromEntries(files.map(([f, m]) => [f, `data:${m};base64,` + fs.readFileSync(path.join(dir, f)).toString('base64')])), f => `data:font/${f.split('.').pop()};base64,` + fs.readFileSync(path.join(dir, f)).toString('base64')));
 const mb = fs.statSync(path.join(dist, 'index.html')).size / 1e6; if (mb > 9.5) warn.push(`The single page is ${mb.toFixed(1)} MB. Some uploads stop at 10 MB. Lower "quality" or "scale" in capture.json and capture again`);
-const secs = [...w.shared, ...w.paths.flatMap(p => p.scenes)].length; console.log(`Built ${secs} scenes${guide ? ` and a guide with ${w.guide.sections.length} sections` : ''}: dist/index.html (${mb.toFixed(1)} MB) and dist/site/ (${files.length + 1} files)`); if (warn.length) console.log('Worth a look:\n- ' + warn.join('\n- '));
+const secs = [...w.shared, ...w.paths.flatMap(p => p.scenes)].length; console.log(`Built ${secs} scenes${guide ? ` and a guide with ${w.guide.sections.length} sections` : ''}: dist/index.html (${mb.toFixed(1)} MB) and dist/site/ (${files.length + faces.length + 1} files)`); if (warn.length) console.log('Worth a look:\n- ' + warn.join('\n- '));

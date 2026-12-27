@@ -22,6 +22,8 @@ Shots run in order in the same window, so each one continues from the last, as t
 
 **Signing in:** set `"signIn"` to a selector that only exists after signing in. A window opens and waits up to 5 minutes for the person to sign in themselves. Never put a password in this file.
 
+**Fonts:** the font files the app loads are copied into the finished page. That is fine for a page about the product by the people who make it. If it will be public and the font is a paid one, tell the person to check that its license covers this, or set another font in `theme`. Without font files, the page falls back to a font the viewer has.
+
 **Changing data:** the steps really happen in the app. On anything shared, such as staging, ask before running steps that save, send or delete. Local sample data is best, and resets for each run.
 
 **Playwright** is looked for in the working folder and in a global install. If another project has it, add `--playwright <that project's folder>`. It uses the installed Chrome.

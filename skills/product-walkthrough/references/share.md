@@ -19,4 +19,4 @@ Publish the files in `dist/site/` with their folders (`index.html`, `img/…`, `
 
 ## Anywhere else
 
-`dist/site/` works on any static web host. The page loads one font from Google Fonts and falls back to the system font without it.
+`dist/site/` works on any static web host. The product's fonts are included. Only when none were captured does the page load a font from Google Fonts.
