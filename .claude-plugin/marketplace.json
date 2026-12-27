@@ -1,0 +1,9 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "moran-plugins",
+  "description": "Plugins by Moran Shor",
+  "owner": { "name": "Moran Shor" },
+  "plugins": [
+    { "name": "product-walkthrough", "source": "./", "description": "Turn a product into an interactive walkthrough with a voice-over and a written guide." }
+  ]
+}

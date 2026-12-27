@@ -1,0 +1,8 @@
+{
+  "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
+  "name": "product-walkthrough",
+  "version": "0.1.0",
+  "description": "Turn a product into an interactive walkthrough: a video-like tour of the real screens with a voice-over, moments where the viewer takes over, quizzes, and a designed written guide.",
+  "author": { "name": "Moran Shor" },
+  "keywords": ["walkthrough", "onboarding", "training", "guide", "demo", "video", "voice-over"]
+}
