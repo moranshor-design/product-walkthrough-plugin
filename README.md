@@ -1,5 +1,7 @@
 # Product walkthrough
 
+Created by **Moran Shor**
+
 Turns a product into one interactive page: a video-like tour of its real screens with a voice-over, moments where the viewer takes over, quizzes, and a designed written guide. It takes on the product's own fonts and colours.
 
 | Pick your role | Watch how it works |
