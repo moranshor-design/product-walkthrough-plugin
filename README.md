@@ -2,6 +2,14 @@
 
 Turns a product into one interactive page: a video-like tour of its real screens with a voice-over, moments where the viewer takes over, quizzes, and a designed written guide. It takes on the product's own fonts and colours.
 
+| Pick your role | Watch how it works |
+| --- | --- |
+| ![The start screen, with buttons for members and librarians and a link to the guide.](docs/start.jpg) | ![A scene that shows the four stages of a book request, with the caption below.](docs/stages.jpg) |
+| **Take over and try it** | **Look things up in the guide** |
+| ![The video has stopped and asks the viewer to select Approve, which is outlined.](docs/your-turn.jpg) | ![The written guide, open on the steps for deciding on a request.](docs/guide.jpg) |
+
+Shelfmark is a made-up library app, and all the people and books are sample data. The fonts and colours come from the app.
+
 ## Install
 
 In a terminal:
